@@ -258,7 +258,7 @@ let CFG=load("babylog-key",null);{const c=unpack((/#k=([\w-]+)/.exec(location.ha
 if(standalone&&location.hash)history.replaceState(null,"",location.pathname);
 const EMPTY=()=>({v:1,rev:"",ph:"",good:0,log:[],set:{naps:3,own:false,windows:[150,150,150,150,150],morning:"06:30",bed:"19:30",gap:180,cutoff:150,short:30,shortBy:15,birth:"",name:"",photo:"",doctor:"",allergies:"",claude:"",bath:false,foods:[],growth:[]}});
 let S=load("babylog-copy",null);if(S?.v!==1)S=EMPTY();
-let Q=load("babylog-queue",[]),busy=false,down="",timerQ=0;
+let Q=load("babylog-queue",[]),busy=false,down="",miss=0,timerQ=0;
 const profileOf=s=>({name:s.name,photo:s.photo,doctor:s.doctor,allergies:s.allergies,foods:s.foods.join(", "),bath:s.bath?"yes":""});
 const flat=s=>({set:toSheet(s),profile:profileOf(s),growth:Object.fromEntries(s.growth.map(g=>[g.id,JSON.stringify(g)]))});
 let known=null;   // the settings as they were last sent or received
@@ -294,7 +294,7 @@ const refresh=async()=>{
   const stop=new AbortController,late=setTimeout(()=>stop.abort(),30000);let again=false;
   try{
     // Sent as plain text: Google's script address answers no preflight
-    const res=await fetch(CFG.u,{method:"POST",body:JSON.stringify({k:CFG.k,rev:S.rev,photo:S.ph,ops:sent}),signal:stop.signal,redirect:"follow",credentials:"omit"}),a=await res.json();
+    const res=await fetch(CFG.u,{method:"POST",body:JSON.stringify({k:CFG.k,rev:S.rev,photo:S.ph,ops:sent}),signal:stop.signal,redirect:"follow",credentials:"omit"}),a=await res.json();miss=0;
     if(!a.ok){down=a.error==="key"?"key":"sheet";if(down==="sheet")console.warn(a.error)}
     else{down="";const why=Object.fromEntries(a.done.map(d=>[d.n,d.why])),failed=w=>w.startsWith("error")||w==="unknown"||w==="no tab";
       if(a.done.some(d=>failed(d.why)))down="sheet";const told=a.done.map(d=>d.why);
@@ -303,7 +303,7 @@ const refresh=async()=>{
       if(a.data){const before=JSON.stringify([S.log,S.set]);take(a.data,a.photo);S.rev=a.rev;S.ph=a.data.profile.photo??"";S.good=Date.now();store("babylog-copy",S);if(before!==JSON.stringify([S.log,S.set]))redraw()}
       else{S.good=Date.now();if(refused){S.rev="";again=true}}
       store("babylog-queue",Q);if(Q.some(q=>!q.tried))again=true}
-  }catch(e){down="net"}
+  }catch{if(++miss>1||navigator.onLine===false)down="net";else timerQ=setTimeout(refresh,1500)}   // Google misses one now and then: only a second miss counts
   clearTimeout(late);busy=false;showState();if(down==="key")draw(true);if(again)soon()};
 const typing=()=>D||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName??"");
 const redraw=()=>{if(!typing())draw();else behind=true};let behind=false;
