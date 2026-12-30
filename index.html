@@ -127,6 +127,12 @@ input.field{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));background:#fff;color:#15224a;border-radius:24px;padding:5px 6px 5px 18px;display:none;align-items:center;gap:12px;font-weight:700;z-index:8;max-width:calc(100% - 32px);box-shadow:0 6px 24px #0006}
 #toast.on{display:flex;width:max-content}#toast button{min-height:40px;padding:0 16px;border-radius:20px;background:#15224a;color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* In Safari the page itself scrolls, so that Safari's bar gets small */
+html.doc,html.doc body{height:auto;overflow:visible}html.doc.held{overflow:hidden}
+html.doc #app{height:auto;min-height:100dvh}html.doc main{overflow:visible}
+html.doc nav{position:sticky;bottom:0;z-index:6}html.doc .stick{top:0}
+
 </style>
 </head>
 <body>
@@ -361,14 +367,14 @@ const strip=(now,p)=>{const d=day0(now),x=within(d),hrs=x.filter(e=>!(e.type==="
   const near=[-99,-99];
   const marks=x.filter(e=>["bottle","solids","diaper"].includes(e.type)).map(e=>{const low=e.type==="diaper"?1:0,l=X(e.start),g=Math.min(97,Math.max(3,l,near[low]+6));near[low]=g;return`<i style="left:calc(${l}% - 2px);width:5px;background:var(--${e.type})"></i><span class="g" style="left:${g}%;${low?"top:calc(100% + 4px)":"top:-22px"}">${kic(e.type)}</span>`}).join("");
   return`<button class="strip" data-a="today" aria-label="Open today in the log"><span class="row"><b class="grow" style="font-size:18px">Today</b><span class="small">Open log</span>${ic("caret-right")}</span><span class="track" style="display:block">${x.filter(e=>e.type==="sleep").map(e=>`<i class="${e.end?"":"live"}" style="left:${X(e.start)}%;width:${Math.max(1.2,X(e.end||now)-X(e.start))}%;${e.end?`background:var(--sleep);${e.kind==="Sleep"?"opacity:.5":""}`:""}"></i>`).join("")}${p.nap&&p.nap.at>now?`<i class="ahead" style="left:${X(p.nap.at)}%;width:${X(p.nap.at+45*MIN)-X(p.nap.at)}%"></i>`:""}${marks}<i class="nowl" style="left:${X(now)}%"></i>${[6,9,12,15,18,21].filter(h=>h>=lo&&h<=hi).map(h=>`<span class="h" style="left:${clamp((h-lo)/(hi-lo)*100,6,94)}%;margin-top:24px">${hourName(h)}</span>`).join("")}</span></button>`};
-const addCard=()=>standalone||!CFG?"":`<div class="card" style="margin:0 0 12px"><h2>Add BabyLog to your Home Screen</h2><p class="small" style="margin-top:6px">In Safari tap Share, then Add to Home Screen. Keep Open as Web App on, and open BabyLog from its icon from then on.</p></div>`;
+
 const home=()=>{
   const now=Date.now(),p=project(now),t=totals(day0(now)),on=running(),w=lastWake(now);
   const row=k=>{const e=lastOf(k,now);let a,b,go;
     if(k==="sleep"){a=on?"Since "+clock(on.start):w?(now-w.end<MIN?"Just woke up":"Awake "+span(now-w.end)):"None yet";b=t.naps+" of "+S.set.naps+" naps";go=on?`<button class="disc full" data-a="stop" aria-label="Stop sleep">${ic("stop")}</button>`:`<button class="disc full" data-a="start" aria-label="Start sleep">${ic("play")}</button>`}
     else{a=e?(k==="note"||k==="bath"?"":say(e)+" · ")+ago(now-e.start):"None yet";b=k==="bottle"?t.bottle+" oz today":k==="note"?"":t[k]+" today";if(k==="note"&&e)a=e.note;go=`<button class="disc ring ${k}" data-a="new" data-k="${k}" aria-label="Log ${KIND[k][0].toLowerCase()}">${ic("plus")}</button>`}
     return`<div class="log"><button class="body" data-a="see" data-k="${k}" aria-label="${KIND[k][0]}: see past entries">${kic(k)}<span class="grow" style="overflow:hidden"><b>${on&&k==="sleep"?(on.kind==="Nap"?"Nap":"Sleep"):KIND[k][0]}</b><span class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a)}</span></span><span class="small" style="white-space:nowrap">${b}</span></button>${go}</div>`};
-  return`<div class="row small" style="min-height:32px"><span class="grow">${fmt(now,{weekday:"long",month:"long",day:"numeric"})}</span>${LIVE?stateTag():"Demo"}</div>${LIVE?addCard():""}<div class="row who"><button class="card" data-a="tab" data-k="baby" aria-label="Open ${esc(S.set.name||"baby")}'s profile">${pic()}<span class="grow"><h1>${esc(S.set.name||"Baby")}</h1><span class="small">${ageOf(now)}</span></span></button>${(LIVE?S.set.claude:PLACE)?`<a class="ask" href="${esc(LIVE?S.set.claude:PLACE)}" ${LIVE?"":'target="_blank"'} rel="noopener" data-a="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LOGO}"/></svg>Claude</a>`:""}</div>${hero(now,p)}<div class="logs">${kinds().map(row).join("")}</div>${strip(now,p)}`};
+  return`<div class="row small" style="min-height:32px"><span class="grow">${fmt(now,{weekday:"long",month:"long",day:"numeric"})}</span>${LIVE?stateTag():"Demo"}</div><div class="row who"><button class="card" data-a="tab" data-k="baby" aria-label="Open ${esc(S.set.name||"baby")}'s profile">${pic()}<span class="grow"><h1>${esc(S.set.name||"Baby")}</h1><span class="small">${ageOf(now)}</span></span></button>${(LIVE?S.set.claude:PLACE)?`<a class="ask" href="${esc(LIVE?S.set.claude:PLACE)}" ${LIVE?"":'target="_blank"'} rel="noopener" data-a="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LOGO}"/></svg>Claude</a>`:""}</div>${hero(now,p)}<div class="logs">${kinds().map(row).join("")}</div>${strip(now,p)}`};
 
 const mover=(title,step,atEnd)=>`<div class="row" style="margin-bottom:10px"><button class="disc" data-a="move" data-n="${-step}" aria-label="Earlier">${ic("caret-left")}</button><b class="grow" style="text-align:center;font-size:18px">${title}</b><button class="disc" data-a="move" data-n="${step}" aria-label="Later" ${atEnd?"disabled":""}>${ic("caret-right")}</button></div>`;
 const PX=60;
@@ -430,7 +436,7 @@ const wrong=()=>{const now=Date.now()+MIN,end=D.end||Date.now();if(!D.start||D.s
   if(D.type==="sleep"){if(D.end&&D.end<=D.start)return"The end has to come after the start.";if(end-D.start>16*HOUR)return"That is longer than 16 hours.";const on=running()?.id,o=S.log.find(e=>e.type==="sleep"&&e.id!==D.id&&(e.end||e.id===on)&&e.start<end&&(e.end||Date.now())>D.start);if(o)return"This overlaps the sleep from "+clock(o.start)+(o.end?" to "+clock(o.end):"")+"."}
   else if(D.type!=="note"&&S.log.some(e=>e.type===D.type&&e.id!==D.id&&floor(e.start)===floor(D.start)))return"There is already one at that time.";if(D.type==="note"&&!D.note.trim())return"Write a note first.";return""};
 const when=(key,label)=>`<div><label class="lab" for="t-${key}">${label}</label><input class="field" id="t-${key}" data-time="${key}" type="datetime-local" value="${D[key]?local(D[key]):""}"><div class="g4" style="margin-top:8px">${[[-15,"−15 min"],[-5,"−5 min"],[5,"+5 min"],[0,"Now"]].map(([n,w])=>`<button class="chip" data-a="shift" data-k="${key}" data-n="${n}">${w}</button>`).join("")}</div></div>`;
-const sheet=first=>{const box=$("sheet"),top=box.scrollTop;if(!D){$("shade").className="";return}
+const sheet=first=>{const box=$("sheet"),top=box.scrollTop;document.documentElement.classList.toggle("held",!!D);if(!D){$("shade").className="";return}
   if(D.type==="growth"){const f=(k,w,step,max)=>`<div><label class="lab" for="g-${k}">${w}</label><input class="field" id="g-${k}" data-g="${k}" type="number" inputmode="decimal" min="0" max="${max}" step="${step}" value="${D[k]||(k==="oz"&&D.lb?0:"")}"></div>`;box.innerHTML=`<div class="row"><h2 class="grow">${D.id?"Measurement":"Add measurement"}</h2><button class="disc ring" data-a="close" aria-label="Close">${ic("x")}</button><button class="btn main" id="save" data-a="savegrowth">Save</button></div><div><label class="lab" for="g-date">Date</label><input class="field" id="g-date" data-g="date" type="date" max="${local(Date.now()).slice(0,10)}" value="${D.date}"></div><div class="g2">${f("lb","Pounds",1,99)}${f("oz","Ounces",.1,15.9)}${f("len","Length, inches",.25,60)}${f("head","Head, inches",.25,30)}</div><p class="small">Leave out what you did not measure.</p><div class="bad" id="bad" hidden></div>${D.id?`<button class="btn off" data-a="ungrow">${ic("trash")}Delete</button>`:""}`}
   else if(D.type==="pick"){box.innerHTML=`<div class="row"><h2 class="grow">Add at ${clock(D.start)}</h2><button class="disc ring" data-a="close" aria-label="Close">${ic("x")}</button></div><div class="g2">${["sleep","bottle","solids","diaper","bath","note"].map(k=>`<button class="chip" style="min-height:64px;font-size:17px" data-a="picked" data-k="${k}">${kic(k)}${KIND[k][0]}</button>`).join("")}</div>`}
   else{const foods=[...new Set([...(D.item?D.item.split(", "):[]),...S.set.foods])],has=new Set(D.item.split(", ")),live=D.type==="sleep"&&D.id&&!D.end;
@@ -445,10 +451,11 @@ const shut=()=>{D=null;sheet();draw()};
 
 /* ---- draw ---- */
 const PAGE={home:[home,"Home","house"],log:[logPage,"Log","calendar-blank"],notes:[notes,"Notes","note-pencil"],baby:[baby,"Baby","baby"]};
-const draw=top=>{if(!ready())return;const m=$("main"),y=m.scrollTop;m.innerHTML=PAGE[V.tab][0]();$("nav").innerHTML=Object.entries(PAGE).map(([k,[,w,i]])=>`<button data-a="tab" data-k="${k}" ${V.tab===k?'aria-current="page"':""}>${ic(i)}<span style="max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${k==="baby"?esc(S.set.name||w):w}</span></button>`).join("");
-  m.scrollTop=top===true?0:y;if(top===true&&V.tab==="log"&&V.mode==="day"){const now=new Date,h=V.day===day0(Date.now())?clamp(now.getHours()-3,0,18):6,c=m.querySelector(".cal");m.scrollTop=c.offsetTop-m.offsetTop+h*PX-150}};
+const roll=()=>!standalone?document.scrollingElement:$("main");
+const draw=top=>{if(!ready())return;const m=$("main"),box=roll(),y=box.scrollTop;m.innerHTML=PAGE[V.tab][0]();$("nav").innerHTML=Object.entries(PAGE).map(([k,[,w,i]])=>`<button data-a="tab" data-k="${k}" ${V.tab===k?'aria-current="page"':""}>${ic(i)}<span style="max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${k==="baby"?esc(S.set.name||w):w}</span></button>`).join("");
+  box.scrollTop=top===true?0:y;if(top===true&&V.tab==="log"&&V.mode==="day"){const now=new Date,h=V.day===day0(Date.now())?clamp(now.getHours()-3,0,18):6,c=m.querySelector(".cal");box.scrollTop=c.getBoundingClientRect().top+box.scrollTop-(box===m?m.getBoundingClientRect().top:0)+h*PX-150}};
 const go=tab=>{V.tab=tab;V.find="";if(tab==="log"&&V.mode==="day"&&!V.day)V.day=day0(Date.now());draw(true);};
-const regrow=(text,list)=>{const old=S.set.growth;S.set.growth=list;D=null;$("shade").className="";keep();toast(text,()=>{S.set.growth=old;keep()});draw()};
+const regrow=(text,list)=>{const old=S.set.growth;S.set.growth=list;D=null;$("shade").className="";document.documentElement.classList.remove("held");keep();toast(text,()=>{S.set.growth=old;keep()});draw()};
 const STEP={naps:[1,1,4],short:[5,10,60],cutoff:[15,30,240],gap:[15,60,360]};
 let tapped=0;
 const DO={
@@ -496,7 +503,7 @@ let shown=day0(Date.now());
 const fresh=()=>{const d=day0(Date.now());if(d!==shown){if(V.day===shown)V.day=d;shown=d}if(!D&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))draw()};
 setInterval(fresh,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)fresh()});
 
-keep();draw(true);refresh();if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+document.documentElement.classList.toggle("doc",!standalone);keep();draw(true);refresh();if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
 </body>

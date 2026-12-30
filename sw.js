@@ -1,5 +1,5 @@
 // Opens BabyLog at once from this phone, also with no signal, and fetches the newest page for the next time
-const NAME = "babylog-1";
+const NAME = "babylog-2";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(["./", "icon.png"]))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
